@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kane CLI Assurance tour</title>
+<meta name="claude:search" content="A full-screen simulated terminal that replays a Kane CLI Assurance session: add a requirements document, approve the use-cases it finds, design linked tests, run them, check coverage and update when the document changes. Press Enter to run each command or Space to autoplay. It looks like a dark macOS terminal with a tmux-style status bar, like an interactive CLI demo.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* VOICE a real terminal session, nothing around it
+   IDEA a macOS terminal window running zsh inside tmux, recorded and replayable
+   PICTURE the scrollback itself: typed commands, spinners resolving, verdict bar
+   COLOUR graphite window, soft white text, periwinkle rook accent, pass green, fail red, unable amber
+   TYPE JetBrains Mono only
+   LAYOUT window fills the viewport; scrollback grows above a live prompt; tmux status bar pinned at the bottom; phone drops the chrome margins */
+:root{color-scheme:dark;--bg:#07080c;--win:#0f1016;--bar:#1b1d27;--fg:#d8dbe4;--dim:#6c7184;--acc:#a3abff;--usr:#7fd28f;--dir:#73b7ff;--g:#4fc78e;--r:#ff6f6f;--y:#e9c44e;--sel:#2b2f47}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(120% 80% at 50% 0%,#151826 0%,var(--bg) 60%);color:var(--fg);font:14px/1.55 "JetBrains Mono",ui-monospace,Menlo,monospace;overflow:hidden;padding:max(14px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+.win{height:100%;max-width:1240px;margin:0 auto;display:flex;flex-direction:column;background:var(--win);border:1px solid #2a2d3c;border-radius:11px;overflow:hidden;box-shadow:0 30px 80px -30px #000,0 0 0 .5px #ffffff10 inset}
+.tb{flex:none;display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;background:linear-gradient(#22242f,#1b1d27);border-bottom:1px solid #2a2d3c;color:#9aa0b4;font-size:12.5px}
+.tb i{width:12px;height:12px;border-radius:50%;flex:none}
+.tb i:nth-child(1){background:#ff5f57}.tb i:nth-child(2){background:#febc2e}.tb i:nth-child(3){background:#28c840}
+.tb span{flex:1;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding-right:52px}
+#out{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 16px 18px;cursor:text;scrollbar-color:#34384c transparent}
+#out ::selection{background:var(--sel)}
+.l{white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.55em}
+.u{color:var(--usr)}.w{color:var(--dir)}.c{color:var(--fg)}.k{color:var(--acc)}.d{color:var(--dim)}.ok{color:var(--g)}.ko{color:var(--r)}.uv{color:var(--y)}.b{font-weight:700;color:#fff}
+.cm{color:var(--dim)}
+.cm b{color:var(--acc);font-weight:500}
+.ghost{color:#4d5266}
+.caret{display:inline-block;width:.62em;height:1.2em;vertical-align:-.24em;background:var(--fg);margin-left:1px}
+.on .caret{animation:bl 1.05s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.hint{color:#4d5266}
+.art{color:var(--acc);line-height:1.05}
+.tw{overflow-x:auto;white-space:normal}
+table{border-collapse:collapse;margin:2px 0}
+th{color:var(--dim);font-weight:400;text-align:left;padding:0 22px 0 0;border-bottom:1px solid #2a2d3c}
+td{padding:0 22px 0 0;white-space:nowrap}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+.vb{display:flex;height:12px;max-width:440px;margin:6px 0 2px;border-radius:2px;overflow:hidden}
+.vb span{height:100%}
+.st{flex:none;display:flex;align-items:stretch;height:30px;background:var(--bar);border-top:1px solid #2a2d3c;font-size:12.5px;line-height:30px}
+.st .ses{flex:none;background:var(--acc);color:#10121c;font-weight:700;padding:0 10px}
+.tabs{flex:1;display:flex;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none}
+.row{display:flex;max-width:680px}.row .tm{margin-left:auto;padding-left:2ch;flex:none}
+.hr{white-space:nowrap;overflow:hidden}
+.st button{font:inherit;color:#9aa0b4;background:none;border:0;padding:0 9px;cursor:pointer;white-space:nowrap;height:30px}
+.st button:hover{color:#fff;background:#262938}
+.st button:focus-visible{outline:1px solid var(--acc);outline-offset:-2px}
+.tabs button.on{color:#10121c;background:var(--g);font-weight:700}
+.tabs button.done{color:var(--fg)}
+.keys{flex:none;display:flex;border-left:1px solid #2a2d3c}
+.keys button.act{color:var(--g)}
+#kb{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px}
+@media(max-width:700px){body{padding:0}.win{border-radius:0;border:0}#out{padding:10px 10px 14px;font-size:12px}.tb span{padding-right:0}.kx{display:none}.st{height:44px;line-height:44px}.st button{height:44px;padding:0 12px}}
+@media(prefers-reduced-motion:reduce){.on .caret{animation:none}}
+</style>
+</head>
+<body>
+<div class="win" role="application" aria-label="Simulated terminal running the Kane CLI Assurance tour">
+  <div class="tb"><i></i><i></i><i></i><span id="ttl">dev — kane-cli assurance — ~/checkout-app</span></div>
+  <div id="out" role="log" aria-live="polite"></div>
+  <div class="st">
+    <div class="ses">[tour]</div>
+    <nav class="tabs" id="tabs" aria-label="Jump to step"></nav>
+    <div class="keys">
+      <button id="bRun" title="Run the suggested command (Enter)">⏎ run</button>
+      <button id="bAuto" title="Autoplay (Space)" aria-pressed="false">␣ auto</button>
+      <button id="bSpd" class="kx" title="Speed">2×</button>
+      <button id="clk" class="kx" tabindex="-1" aria-hidden="true"></button>
+    </div>
+  </div>
+</div>
+<input id="kb" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Terminal input">
+<script>
+{
+const ok=s=>`<span class="ok">✓</span> ${s}`,ko=s=>`<span class="ko">✗</span> ${s}`,uv=s=>`<span class="uv">◌</span> ${s}`;
+const sc=(id,t,v,s)=>['sp',`${id} ${t}`,700+([...id].reduce((x,c)=>x+c.charCodeAt(0),0)*97)%900,`<span class="row"><span>${(v=='p'?ok:v=='f'?ko:uv)(id+' '+t)}</span><span class="tm d">${s}</span></span>`];
+const CFG={
+ dir:'~/checkout-app',ttl:'dev — kane-cli assurance — ~/checkout-app',cli:'kane-cli',pwd:'/Users/dev/checkout-app',
+ ls:'<span class="w">.context</span>  <span class="w">.testmuai</span>  checkout-prd.md  checkout-prd-v2.md',
+ cliHelp:'kane-cli assurance — from a requirements document to tests and coverage\n\n  context ingest · context review · design tests · testrun run · cover gaps · maintain reconcile\n  <span class="d">kane-cli &lt;command&gt; --help for options</span>',
+ welcome:['Welcome to the Kane CLI Assurance tour.','Assurance turns your requirements document into tests, and shows how much of it is covered.','This is a sample session for a demo checkout feature.','Press <b>Enter</b> to run each command, or <b>Space</b> to play it all.'],
+ done:'You turned a requirements document into approved tests, ran them and saw exactly what is covered.',
+ steps:[
+ {id:'ready',nm:'ready',t:'Check you are ready',about:['Assurance comes with Kane CLI version 0.6.1 or newer.','Make sure you are signed in.'],cmds:[
+  {c:'kane-cli --version',o:[['o','0.10.4'],['d','  ✓ assurance is included']]},
+  {c:'kane-cli whoami',o:[['o','signed in as <span class="k">dev@example.com</span> · project Checkout']]}]},
+ {id:'ingest',nm:'add-doc',t:'Add your requirements document',about:['Give Kane CLI your PRD or spec: a file, PDF, Word doc, or a Jira, Confluence or Linear link.','It reads it and lists the use-cases, meaning the things your users need to do.'],cmds:[
+  {c:'kane-cli context ingest ./checkout-prd.md',o:[['o',ok('added checkout-prd.md')],['sp','reading the document',1600,'found <span class="k">4 use-cases</span>:'],
+   ['o','  1. Guest checkout              <span class="d">from §2</span>'],['o','  2. Apply a discount code       <span class="d">from §3</span>'],['o','  3. Save a card for later      <span class="d">from §4</span>'],['o','  4. Order confirmation email   <span class="d">from §5</span>'],
+   ['',''],['o','<span class="uv">!</span> the document disagrees with itself:'],['d','  §2 says "an account is required", §2.3 says "guests can check out"'],['qa','Which one is right?','guests can check out'],
+   ['o',ok('saved 4 use-cases, waiting for your review')]]}]},
+ {id:'review',nm:'approve',t:'Approve the use-cases',about:['Nothing is trusted until you say so.','You check each use-case and approve it, or skip it for now.'],cmds:[
+  {c:'kane-cli context review',o:[['qa','Guest checkout — approve?','yes'],['qa','Apply a discount code — approve?','yes'],['qa','Save a card for later — approve?','yes'],['qa','Order confirmation email — approve?','skip for now'],['o',ok('3 approved · 1 skipped')]]}]},
+ {id:'design',nm:'design',t:'Design the tests',about:['Pick an approved use-case. Kane CLI writes the rules that must hold (acceptance criteria),','then one test per scenario, each linked to the rule it checks.'],cmds:[
+  {c:'kane-cli design tests --use-case guest-checkout --max 6',o:[['sp','reading the use-case',1200,'<span class="b">Rules that must hold</span>'],
+   ['o','  AC-1  a guest can pay without an account'],['o','  AC-2  the email field is required'],['o','  AC-3  a declined card shows a clear error'],['o','  AC-4  the total includes tax and delivery'],
+   ['sp','designing tests',1600,ok('5 tests written to <span class="k">.testmuai/tests/</span>')],
+   ['o','  t-1  guest pays with a valid card         <span class="d">checks AC-1</span>'],['o','  t-2  checkout blocked without an email    <span class="d">checks AC-2</span>'],['o','  t-3  declined card shows an error         <span class="d">checks AC-3</span>'],['o','  t-4  total adds tax and delivery          <span class="d">checks AC-4</span>'],['o','  t-5  guest gets an order number           <span class="d">checks AC-1</span>'],
+   ['',''],['o','<span class="uv">◌ 1 gap:</span> the document never says what happens if payment times out']]},
+  {c:'kane-cli context review ',o:[['qa','Approve these 5 tests?','yes'],['o',ok('5 tests approved and ready to run')]]}]},
+ {id:'run',nm:'run',t:'Run the tests',about:['The first run carries out each test in a real browser and saves the steps.','Every result is tied back to the rule it checks.'],cmds:[
+  {c:'kane-cli testrun run .testmuai/tests',o:[['o','running 5 tests…'],['',''],
+   sc('t-1','guest pays with a valid card','p','38s'),sc('t-2','checkout blocked without an email','p','22s'),sc('t-3','declined card shows an error','f','31s'),sc('t-4','total adds tax and delivery','p','27s'),sc('t-5','guest gets an order number','p','35s'),
+   ['',''],['vb',[4,1,0]],['o','<span class="ok">4 passed</span> · <span class="ko">1 failed</span>'],['d','  t-3: the payment form cleared itself instead of showing an error (AC-3)']]}]},
+ {id:'cover',nm:'coverage',t:'See what is covered',about:['Two numbers for each use-case:','designed = tests exist for it, proven = those tests pass.'],cmds:[
+  {c:'kane-cli cover gaps',o:[['tbl','<table><tr><th>use-case</th><th>designed</th><th class="n"></th><th>proven</th><th class="n"></th></tr>'+
+   '<tr><td>Guest checkout</td><td class="ok">██████████</td><td class="n">100%</td><td class="ok">████████<span class="d">░░</span></td><td class="n">80%</td></tr>'+
+   '<tr><td>Apply a discount code</td><td class="d">░░░░░░░░░░</td><td class="n">0%</td><td class="d">░░░░░░░░░░</td><td class="n">0%</td></tr>'+
+   '<tr><td>Save a card for later</td><td class="d">░░░░░░░░░░</td><td class="n">0%</td><td class="d">░░░░░░░░░░</td><td class="n">0%</td></tr>'+
+   '<tr><td class="d">Order confirmation email</td><td class="d" colspan="4">skipped in review</td></tr></table>'],
+   ['',''],['o','next: fix t-3, then design tests for <span class="k">Apply a discount code</span>']]}]},
+ {id:'reconcile',nm:'update',t:'When the document changes',about:['Got a new version of the PRD? One command updates everything.','It shows what is new and what changed, and updates the tests it safely can.'],cmds:[
+  {c:'kane-cli maintain reconcile --from ./checkout-prd-v2.md --source-id checkout-prd',o:[['sp','comparing version 1 and version 2',1600,ok('compared · 2 differences')],
+   ['o','  <span class="ok">+ new</span>      Pay with UPI                       <span class="d">design tests for it next</span>'],['o','  <span class="uv">~ changed</span>  Guest checkout: email is optional  <span class="d">updated t-2</span>'],
+   ['o',ok('applied 2 safe updates · nothing was deleted')]]}]}
+ ]};
+const STEPS=CFG.steps;
+const CMDS=[];STEPS.forEach((s,i)=>s.cmds.forEach((c,j)=>CMDS.push({...c,s:i,first:j===0})));
+const $=id=>document.getElementById(id),out=$('out'),kb=$('kb'),tabs=$('tabs');
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const PS=`<span class="u">dev@mac</span> <span class="w">${CFG.dir}</span> <span class="k">%</span> `;
+const SPDS=[1,2,4,0];let spd=matchMedia('(prefers-reduced-motion: reduce)').matches?0:2;
+let next=0,step=0,busy=false,auto=false,tok=0,buf='',live=null;const done=new Set();
+const wait=ms=>new Promise(r=>spd?setTimeout(r,ms/spd):r());
+const add=(html,cls='')=>{const d=document.createElement('div');d.className='l'+(cls?' '+cls:'');d.innerHTML=html;out.insertBefore(d,live);scroll();return d};
+const scroll=()=>{out.scrollTop=out.scrollHeight};
+tabs.innerHTML=STEPS.map((s,i)=>`<button data-i="${i}">${i+1}:${s.nm}</button>`).join('');
+function ui(){
+  tabs.querySelectorAll('button').forEach((b,i)=>{b.className=i===step?'on':done.has(i)?'done':'';b.textContent=`${i+1}:${STEPS[i].nm}${i===step?'*':done.has(i)?'-':''}`});
+  tabs.querySelector('.on')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  $('bAuto').className=auto?'act':'';$('bAuto').setAttribute('aria-pressed',auto);$('bAuto').textContent=auto?'␣ pause':'␣ auto';
+  $('bSpd').textContent=spd?spd+'×':'max';
+  $('ttl').textContent=`${CFG.ttl} — ${STEPS[step].nm} — ${step+1}/${STEPS.length}`}
+function drawLive(){
+  if(!live){live=document.createElement('div');live.className='l on';out.appendChild(live)}
+  const exp=CMDS[next]?.c||'';
+  const g=!busy&&exp.startsWith(buf)?exp.slice(buf.length):'';
+  live.innerHTML=busy?'':PS+`<span class="c">${esc(buf)}</span><span class="caret"></span><span class="ghost">${esc(g)}</span>`+(!busy&&!buf&&exp?'<span class="hint">   ⏎</span>':'');
+  scroll()}
+function header(i){const s=STEPS[i];add('');add(`# ── <b>Step ${i+1} of ${STEPS.length} · ${s.t}</b> ${'─'.repeat(Math.max(4,40-s.t.length))}`,'cm hr');s.about.forEach(a=>add('# '+esc(a),'cm'))}
+async function typeOut(text,t){buf='';drawLive();await wait(350);for(const ch of text){if(t!==tok)return false;buf+=ch;drawLive();await wait(ch===' '?55:32)}await wait(380);return t===tok}
+async function exec(k,t){
+  const cmd=CMDS[k];busy=true;add(PS+`<span class="c">${esc(cmd.c)}</span>`);buf='';kb.value='';drawLive();
+  step=cmd.s;done.add(step);ui();
+  for(const [kind,a,b,c] of cmd.o){
+    if(t!==tok)return;
+    if(kind==='sp'){const d=add('');const F='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';const t0=Date.now();let f=0;
+      if(spd){while(Date.now()-t0<b/spd){if(t!==tok)return;d.innerHTML=`<span class="k">${F[f++%10]}</span> ${a}<span class="d">…</span>`;await new Promise(r=>setTimeout(r,80))}}
+      if(c)d.innerHTML=c;else d.remove();continue}
+    if(kind==='pb'){add(a);const d=add('');for(let p=0;p<=100;p+=spd?4:100){if(t!==tok)return;const n=Math.round(p/100*36);d.innerHTML=`<span class="k">${'#'.repeat(n)}</span><span class="d">${'-'.repeat(36-n)}</span> ${String(p).padStart(3)}%`;await wait(45)}continue}
+    if(kind==='qa'){const d=add(`<span class="uv">?</span> ${esc(a)} ${b==='yes'?'<span class="d">(Y/n)</span> ':''}`);await wait(650);if(t!==tok)return;d.innerHTML+=`<span class="ok">› ${b}</span>`;await wait(250);continue}
+    if(kind==='vb'){const [p,f,u]=a,n=p+f+u;add(`<div class="vb" role="img" aria-label="${p} passed, ${f} failed${u?`, ${u} not checked`:''}"><span style="width:${p/n*100}%;background:var(--g)"></span><span style="width:${f/n*100}%;background:var(--r)"></span><span style="width:${u/n*100}%;background:var(--y)"></span></div>`)}
+    else if(kind==='art')add(a,'art');else if(kind==='tbl')add(`<div class="tw">${a}</div>`);else if(kind==='d')add(a,'d');else add(a);
+    await wait(kind===''?60:110)}
+  next=k+1;busy=false;
+  if(CMDS[next]&&CMDS[next].first)header(CMDS[next].s);
+  if(!CMDS[next]){add('');add('# <b>Done!</b> '+CFG.done,'cm');add('# Click any step below to watch it again.','cm');auto=false;ui()}
+  drawLive();
+  if(auto&&CMDS[next]){await wait(1100);if(t===tok&&auto)runNext()}}
+async function runNext(){if(busy||!CMDS[next])return;const t=++tok;const exp=CMDS[next].c;
+  if(buf&&exp.startsWith(buf)){const rest=exp.slice(buf.length);for(const ch of rest){if(t!==tok)return;buf+=ch;drawLive();await wait(14)}}
+  else if(!(await typeOut(exp,t)))return;
+  exec(next,t)}
+function jump(i,run=true){tok++;busy=false;buf='';kb.value='';out.innerHTML='';live=null;step=i;next=CMDS.findIndex(c=>c.s===i);
+  header(i);drawLive();ui();
+  if(location.hash!=='#'+STEPS[i].id)history.replaceState(null,'','#'+STEPS[i].id);
+  if(run)runNext()}
+function builtin(line){
+  const t=++tok;add(PS+`<span class="c">${esc(line)}</span>`);buf='';kb.value='';
+  const w=line.trim().split(/\s+/);
+  if(w[0]==='clear'){out.innerHTML='';live=null}
+  else if(w[0]==='help')[['⏎ / Tab','run or complete the suggested command'],['Space','autoplay the rest of the tour'],['← →','previous or next step'],['Ctrl+C','stop'],['clear','clear the screen'],['steps','list the steps']].forEach(([a,b])=>add(`  <span class="k">${a.padEnd(10)}</span>${b}`));
+  else if(w[0]==='steps')STEPS.forEach((s,i)=>add(`  ${String(i+1).padStart(2)}  <span class="k">${s.nm.padEnd(9)}</span><span class="d">${esc(s.cmds[0].c)}</span>`));
+  else if(w[0]==='ls')add(CFG.ls);
+  else if(w[0]==='pwd')add(CFG.pwd);
+  else if(w[0]==='whoami')add('dev');
+  else if(w[0]===CFG.cli&&(!w[1]||w[1]==='help'||w[1]==='--help'))add(CFG.cliHelp);
+  else if(w[0]===CFG.cli){const k=CMDS.findIndex(c=>c.c.split(' ').slice(0,2).join(' ')===w.slice(0,2).join(' '));if(k>=0){out.lastChild.previousSibling.remove();next=k;exec(k,t);return}add(`${CFG.cli}: unknown command '${esc(w[1])}' · try <span class="k">${CFG.cli} --help</span>`)}
+  else add(`zsh: command not found: ${esc(w[0])}`);
+  drawLive()}
+function enter(){if(busy)return;const exp=CMDS[next]?.c||'';
+  if(!buf.trim()||exp.startsWith(buf))runNext();else builtin(buf)}
+function stop(){if(!busy&&!auto)return;tok++;auto=false;busy=false;add('<span class="d">^C</span>');buf='';kb.value='';drawLive();ui()}
+kb.addEventListener('input',()=>{if(busy){kb.value='';return}buf=kb.value;drawLive()});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('button')&&(e.key==='Enter'||e.key===' '))return;
+  if(e.ctrlKey&&e.key.toLowerCase()==='c'){if(!getSelection().toString()){e.preventDefault();stop()}return}
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(document.activeElement!==kb&&e.key.length===1&&e.key!==' ')kb.focus();
+  if(e.key==='Enter'){e.preventDefault();enter()}
+  else if(e.key==='Tab'&&document.activeElement===kb){e.preventDefault();const exp=CMDS[next]?.c;if(!busy&&exp&&exp.startsWith(buf)){buf=kb.value=exp;drawLive()}}
+  else if(e.key===' '&&!buf){e.preventDefault();toggleAuto()}
+  else if(e.key==='ArrowRight'&&!buf){e.preventDefault();if(step<STEPS.length-1)jump(step+1)}
+  else if(e.key==='ArrowLeft'&&!buf){e.preventDefault();if(step>0)jump(step-1);else jump(0)}
+  else if(e.key==='Escape')stop()});
+function toggleAuto(){auto=!auto;ui();if(auto&&!busy)runNext()}
+out.addEventListener('click',()=>{if(!getSelection().toString())kb.focus({preventScroll:true})});
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)jump(+b.dataset.i)});
+$('bRun').onclick=()=>{if(busy)return;runNext()};
+$('bAuto').onclick=toggleAuto;
+$('bSpd').onclick=()=>{spd=SPDS[(SPDS.indexOf(spd)+1)%SPDS.length];ui()};
+const tick=()=>{const d=new Date();$('clk').textContent=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};tick();setInterval(tick,15000);
+addEventListener('hashchange',()=>{const i=STEPS.findIndex(s=>'#'+s.id===location.hash);if(i>=0&&i!==step)jump(i)});
+const h=STEPS.findIndex(s=>'#'+s.id===location.hash);
+if(h>0)jump(h,false);
+else{
+  const d=new Date(Date.now()-864e5);
+  add(`Last login: ${d.toDateString().slice(0,10)} ${d.toTimeString().slice(0,8)} on ttys002`);
+  CFG.welcome.forEach(x=>add('# '+x,'cm'));
+  add('# Press <b>Enter</b> to run each command, or <b>Space</b> to play it all.','cm');
+  header(0);drawLive();ui()}
+}
+</script>
+</body>
+</html>
