@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kane CLI Assurance tour</title>
-<meta name="claude:search" content="A full-screen simulated terminal that replays a Kane CLI Assurance session: add a requirements document, approve the use-cases it finds, design linked tests, run them, check coverage and update when the document changes. Press Enter to run each command or Space to autoplay. It looks like a dark macOS terminal with a tmux-style status bar, like an interactive CLI demo.">
+<meta name="claude:search" content="A full-screen simulated terminal that replays a Kane CLI Assurance session following the TestMu AI docs: ingest a requirements document into .context, review the extracted use-cases, design linked tests, author and replay them, read coverage with cover and cover gaps, reconcile and evolve when the document changes, and share the store with push and pull. Press Enter to run each command or Space to autoplay. It looks like a dark macOS terminal with a tmux-style status bar, like an interactive CLI demo.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
 <style>
@@ -84,42 +84,61 @@ const sc=(id,t,v,s)=>['sp',`${id} ${t}`,700+([...id].reduce((x,c)=>x+c.charCodeA
 const CFG={
  dir:'~/checkout-app',ttl:'dev — kane-cli assurance — ~/checkout-app',cli:'kane-cli',pwd:'/Users/dev/checkout-app',
  ls:'<span class="w">.context</span>  <span class="w">.testmuai</span>  checkout-prd.md  checkout-prd-v2.md',
- cliHelp:'kane-cli assurance — from a requirements document to tests and coverage\n\n  context ingest · context review · design tests · testrun run · cover gaps · maintain reconcile\n  <span class="d">kane-cli &lt;command&gt; --help for options</span>',
- welcome:['Welcome to the Kane CLI Assurance tour.','Assurance turns your requirements document into tests, and shows how much of it is covered.','This is a sample session for a demo checkout feature.','Press <b>Enter</b> to run each command, or <b>Space</b> to play it all.'],
- done:'You turned a requirements document into approved tests, ran them and saw exactly what is covered.',
+ cliHelp:'kane-cli assurance — from a requirements document to tests, coverage and upkeep\n\n  context ingest · context extract · context review · design tests · testmd run · testrun run\n  cover · cover gaps · maintain reconcile · maintain evolve · context sync · context push · context pull\n  <span class="d">kane-cli &lt;command&gt; --help for options</span>',
+ welcome:['Welcome to the Kane CLI Assurance tour.','Assurance turns your requirements document into tests, links each test to the requirement it proves,','tells you what is proven and what is still missing, and keeps the tests in step when the document changes.','This is a sample session for a demo checkout feature.','Press <b>Enter</b> to run each command, or <b>Space</b> to play it all.'],
+ done:'You went from a requirements document to reviewed tests, ran them, saw what is proven and what is owed, updated for a new version and shared the work with your team.',
  steps:[
- {id:'ready',nm:'ready',t:'Check you are ready',about:['Assurance comes with Kane CLI version 0.6.1 or newer.','Make sure you are signed in.'],cmds:[
-  {c:'kane-cli --version',o:[['o','0.10.4'],['d','  ✓ assurance is included']]},
-  {c:'kane-cli whoami',o:[['o','signed in as <span class="k">dev@example.com</span> · project Checkout']]}]},
- {id:'ingest',nm:'add-doc',t:'Add your requirements document',about:['Give Kane CLI your PRD or spec: a file, PDF, Word doc, or a Jira, Confluence or Linear link.','It reads it and lists the use-cases, meaning the things your users need to do.'],cmds:[
-  {c:'kane-cli context ingest ./checkout-prd.md',o:[['o',ok('added checkout-prd.md')],['sp','reading the document',1600,'found <span class="k">4 use-cases</span>:'],
-   ['o','  1. Guest checkout              <span class="d">from §2</span>'],['o','  2. Apply a discount code       <span class="d">from §3</span>'],['o','  3. Save a card for later      <span class="d">from §4</span>'],['o','  4. Order confirmation email   <span class="d">from §5</span>'],
-   ['',''],['o','<span class="uv">!</span> the document disagrees with itself:'],['d','  §2 says "an account is required", §2.3 says "guests can check out"'],['qa','Which one is right?','guests can check out'],
-   ['o',ok('saved 4 use-cases, waiting for your review')]]}]},
- {id:'review',nm:'approve',t:'Approve the use-cases',about:['Nothing is trusted until you say so.','You check each use-case and approve it, or skip it for now.'],cmds:[
-  {c:'kane-cli context review',o:[['qa','Guest checkout — approve?','yes'],['qa','Apply a discount code — approve?','yes'],['qa','Save a card for later — approve?','yes'],['qa','Order confirmation email — approve?','skip for now'],['o',ok('3 approved · 1 skipped')]]}]},
- {id:'design',nm:'design',t:'Design the tests',about:['Pick an approved use-case. Kane CLI writes the rules that must hold (acceptance criteria),','then one test per scenario, each linked to the rule it checks.'],cmds:[
-  {c:'kane-cli design tests --use-case guest-checkout --max 6',o:[['sp','reading the use-case',1200,'<span class="b">Rules that must hold</span>'],
-   ['o','  AC-1  a guest can pay without an account'],['o','  AC-2  the email field is required'],['o','  AC-3  a declined card shows a clear error'],['o','  AC-4  the total includes tax and delivery'],
-   ['sp','designing tests',1600,ok('5 tests written to <span class="k">.testmuai/tests/</span>')],
-   ['o','  t-1  guest pays with a valid card         <span class="d">checks AC-1</span>'],['o','  t-2  checkout blocked without an email    <span class="d">checks AC-2</span>'],['o','  t-3  declined card shows an error         <span class="d">checks AC-3</span>'],['o','  t-4  total adds tax and delivery          <span class="d">checks AC-4</span>'],['o','  t-5  guest gets an order number           <span class="d">checks AC-1</span>'],
-   ['',''],['o','<span class="uv">◌ 1 gap:</span> the document never says what happens if payment times out']]},
-  {c:'kane-cli context review ',o:[['qa','Approve these 5 tests?','yes'],['o',ok('5 tests approved and ready to run')]]}]},
- {id:'run',nm:'run',t:'Run the tests',about:['The first run carries out each test in a real browser and saves the steps.','Every result is tied back to the rule it checks.'],cmds:[
-  {c:'kane-cli testrun run .testmuai/tests',o:[['o','running 5 tests…'],['',''],
-   sc('t-1','guest pays with a valid card','p','38s'),sc('t-2','checkout blocked without an email','p','22s'),sc('t-3','declined card shows an error','f','31s'),sc('t-4','total adds tax and delivery','p','27s'),sc('t-5','guest gets an order number','p','35s'),
-   ['',''],['vb',[4,1,0]],['o','<span class="ok">4 passed</span> · <span class="ko">1 failed</span>'],['d','  t-3: the payment form cleared itself instead of showing an error (AC-3)']]}]},
- {id:'cover',nm:'coverage',t:'See what is covered',about:['Two numbers for each use-case:','designed = tests exist for it, proven = those tests pass.'],cmds:[
-  {c:'kane-cli cover gaps',o:[['tbl','<table><tr><th>use-case</th><th>designed</th><th class="n"></th><th>proven</th><th class="n"></th></tr>'+
-   '<tr><td>Guest checkout</td><td class="ok">██████████</td><td class="n">100%</td><td class="ok">████████<span class="d">░░</span></td><td class="n">80%</td></tr>'+
-   '<tr><td>Apply a discount code</td><td class="d">░░░░░░░░░░</td><td class="n">0%</td><td class="d">░░░░░░░░░░</td><td class="n">0%</td></tr>'+
-   '<tr><td>Save a card for later</td><td class="d">░░░░░░░░░░</td><td class="n">0%</td><td class="d">░░░░░░░░░░</td><td class="n">0%</td></tr>'+
-   '<tr><td class="d">Order confirmation email</td><td class="d" colspan="4">skipped in review</td></tr></table>'],
-   ['',''],['o','next: fix t-3, then design tests for <span class="k">Apply a discount code</span>']]}]},
- {id:'reconcile',nm:'update',t:'When the document changes',about:['Got a new version of the PRD? One command updates everything.','It shows what is new and what changed, and updates the tests it safely can.'],cmds:[
-  {c:'kane-cli maintain reconcile --from ./checkout-prd-v2.md --source-id checkout-prd',o:[['sp','comparing version 1 and version 2',1600,ok('compared · 2 differences')],
-   ['o','  <span class="ok">+ new</span>      Pay with UPI                       <span class="d">design tests for it next</span>'],['o','  <span class="uv">~ changed</span>  Guest checkout: email is optional  <span class="d">updated t-2</span>'],
-   ['o',ok('applied 2 safe updates · nothing was deleted')]]}]}
+ {id:'ready',nm:'ready',t:'Check you are ready',about:['Assurance needs Kane CLI 0.6.1 or newer (on 0.6.0 these commands fail, so upgrade first).','Extract, design and reconcile call the KaneAI agent and use credits, so check your balance.'],cmds:[
+  {c:'kane-cli --version',o:[['o','0.10.4'],['d','  ✓ 0.6.1 or newer: assurance commands are included']]},
+  {c:'kane-cli whoami',o:[['o','signed in as <span class="k">dev@example.com</span> · project Checkout']]},
+  {c:'kane-cli balance',o:[['o','credits: <span class="k">1,240</span>'],['d','  costs credits: context extract · design tests · maintain reconcile'],['d','  free: list · view · review · explain · cover · push · pull · sync · clone']]}]},
+ {id:'ingest',nm:'ingest',t:'Add your requirements document',about:['Ingest takes a snapshot of your PRD into a local store called .context/.','It accepts files, PDF and Word, or a Jira, Confluence, Linear or web link.','On a terminal it goes straight on to extract: the agent proposes use-cases and cites the exact lines it read.'],cmds:[
+  {c:'kane-cli context ingest ./checkout-prd.md',o:[['o','landed checkout-prd (checkout-prd.md) — new source'],['d','added .context/ to .gitignore'],
+   ['sp','extracting use-cases from checkout-prd',1800,'proposed <span class="k">4 use-cases</span>:'],
+   ['o','  UC-1  Buy as a guest               <span class="d">cite checkout-prd §2</span>'],['o','  UC-2  Apply a discount code        <span class="d">cite checkout-prd §3</span>'],['o','  UC-3  Save a card for later       <span class="d">cite checkout-prd §4</span>'],['o','  UC-4  Order confirmation email    <span class="d">cite checkout-prd §5</span>'],
+   ['',''],['o','<span class="uv">?</span> the document disagrees with itself:'],['d','  §2 says "an account is required", §2.3 says "guests can check out"'],['qa','Which one is right? (recommended: guests can check out)','guests can check out'],
+   ['o',ok('committed 4 use-cases as <span class="uv">derived</span> — waiting for your review')],['d','trace: .context/logs/extract-0001.log']]}]},
+ {id:'review',nm:'review',t:'Approve the use-cases',about:['Everything the agent proposes starts as derived. Nothing is trusted until you review it.','Approve promotes to trusted, reject moves to archived, skip leaves it for later. There is no auto-approve.'],cmds:[
+  {c:'kane-cli context review',o:[['qa','UC-1 Buy as a guest — approve?','yes'],['qa','UC-2 Apply a discount code — approve?','yes'],['qa','UC-3 Save a card for later — approve?','yes'],['qa','UC-4 Order confirmation email','skip'],['o',ok('3 trusted · 1 skipped')]]},
+  {c:'kane-cli context list',o:[['tbl','<table><tr><th>id</th><th>use-case</th><th>trust</th><th>freshness</th></tr>'+
+   '<tr><td>uc-buy-as-a-guest</td><td>Buy as a guest</td><td class="ok">trusted</td><td>fresh</td></tr>'+
+   '<tr><td>uc-apply-a-discount-code</td><td>Apply a discount code</td><td class="ok">trusted</td><td>fresh</td></tr>'+
+   '<tr><td>uc-save-a-card-for-later</td><td>Save a card for later</td><td class="ok">trusted</td><td>fresh</td></tr>'+
+   '<tr><td class="d">uc-order-confirmation-email</td><td class="d">Order confirmation email</td><td class="uv">derived</td><td>fresh</td></tr></table>']]}]},
+ {id:'design',nm:'design',t:'Design the tests',about:['Design turns one approved use-case into acceptance criteria (ACs), scenarios and tests,','in phases: grounding, ACs, scenarios, wiring, tests. It pauses after each so you can steer.','Exactly one test per scenario, each tagged with the ACs it verifies. Anything missing is recorded as a gap.'],cmds:[
+  {c:'kane-cli design tests --use-case uc-buy-as-a-guest --max 6',o:[['sp','grounding — reading the use-case and its cited lines',1200,ok('grounding done — next: acs')],
+   ['o','<span class="b">Acceptance criteria</span>'],['o','  AC-1  a guest can pay without an account'],['o','  AC-2  the email field is required'],['o','  AC-3  a declined card shows a clear error'],['o','  AC-4  the total includes tax and delivery'],
+   ['sp','scenarios — happy, negative, boundary, edge',1300,ok('scenarios done — next: wiring')],
+   ['sp','wiring and tests',1500,ok('5 tests written to <span class="k">.testmuai/tests/</span>')],
+   ['o','  t-guest-pays-with-a-valid-card_test.md       <span class="d">@verifies AC-1</span>'],['o','  t-checkout-blocked-without-email_test.md     <span class="d">@verifies AC-2</span>'],['o','  t-declined-card-shows-an-error_test.md       <span class="d">@verifies AC-3</span>'],['o','  t-total-adds-tax-and-delivery_test.md        <span class="d">@verifies AC-4</span>'],['o','  t-guest-gets-an-order-number_test.md         <span class="d">@verifies AC-1</span>'],
+   ['o','⚒ declared 1 new variable — store_url (value needed)'],
+   ['',''],['o','<span class="uv">◌ 1 gap</span> missing-expected-result: the document never says what happens if payment times out'],
+   ['d','1 variable(s) need values — see .testmuai/variables/assurance.json']]},
+  {c:'kane-cli context review',o:[['qa','Approve the 5 designed tests for uc-buy-as-a-guest?','yes'],['o',ok('5 tests trusted and ready to run')]]}]},
+ {id:'run',nm:'run',t:'Run the tests',about:['Author each designed test once with testmd run: the agent works it out in a real browser.','After that, replay them all in a batch with testrun run. Every run seals an evidence pack.'],cmds:[
+  {c:'kane-cli testmd run .testmuai/tests/t-guest-pays-with-a-valid-card_test.md',o:[['sp','authoring in a real browser',1600,ok('authored · 6 steps recorded')]]},
+  {c:'kane-cli testrun run --match \'t-\'',o:[['o','preflight: 1 replay · 4 author'],['o','running 5 tests…'],['',''],
+   sc('t-1','guest pays with a valid card','p','12s'),sc('t-2','checkout blocked without email','p','22s'),sc('t-3','declined card shows an error','f','31s'),sc('t-4','total adds tax and delivery','p','27s'),sc('t-5','guest gets an order number','p','35s'),
+   ['',''],['vb',[4,1,0]],['o','<span class="ok">4 passed</span> · <span class="ko">1 failed</span>'],['d','  t-3: the payment form cleared itself instead of showing an error (AC-3)'],['o',ok('evidence pack sealed · <span class="k">.testmuai/evidence/8f0e…f2.evidence</span>')]]}]},
+ {id:'cover',nm:'cover',t:'See what is proven and what is owed',about:['cover reads the evidence pack: what this run proved (depth).','cover gaps reads the graph: what the design still owes (completeness). "Proven" means every verifying test passed.'],cmds:[
+  {c:'kane-cli cover',o:[['o','coverage — 8f0e…f2.evidence'],['',''],['o','depth (proven by the pack):'],
+   ['o','  <span class="uv">◐</span> <span class="ok">███████</span><span class="d">░░░</span>  75%  uc-buy-as-a-guest — partial (3/4 ACs proven, 1 failed)'],['',''],
+   ['o','completeness (live graph):'],['o','  <span class="ko">[high]</span> create tests for uc-apply-a-discount-code — no test verifies its ACs'],['d','         → kane-cli design tests --use-case uc-apply-a-discount-code']]},
+  {c:'kane-cli cover gaps',o:[['tbl','<table><tr><th>use-case</th><th>designed</th><th class="n"></th><th>proven</th><th class="n"></th><th>debt</th></tr>'+
+   '<tr><td>uc-buy-as-a-guest</td><td class="ok">██████████</td><td class="n">100%</td><td class="ok">███████<span class="d">░░░</span></td><td class="n">75%</td><td class="ko">FAILING</td></tr>'+
+   '<tr><td>uc-apply-a-discount-code</td><td class="d">░░░░░░░░░░</td><td class="n">0%</td><td class="d">░░░░░░░░░░</td><td class="n">—</td><td class="uv">TO DESIGN</td></tr>'+
+   '<tr><td>uc-save-a-card-for-later</td><td class="d">░░░░░░░░░░</td><td class="n">0%</td><td class="d">░░░░░░░░░░</td><td class="n">—</td><td class="uv">TO DESIGN</td></tr></table>'],
+   ['',''],['d','drill in: kane-cli cover gaps uc-buy-as-a-guest'],['o','→ kane-cli evidence serve 8f0e…f2     <span class="d">(see why it failed — fix the app before re-running)</span>']]}]},
+ {id:'maintain',nm:'maintain',t:'When the document changes',about:['Got a new version of the PRD? reconcile re-ingests it and shows a changeset (ADD, MODIFY, ARCHIVE).','You approve, reject or defer each card, highest risk first. There is no approve-all.','evolve then re-designs any use-case whose tests went stale.'],cmds:[
+  {c:'kane-cli maintain reconcile --from ./checkout-prd-v2.md --source-id checkout-prd',o:[['sp','re-ingesting and comparing with the current snapshot',1600,'changeset: 2 item(s)'],
+   ['o','  <span class="uv">[MODIFY]</span> uc-buy-as-a-guest — updated: criteria   <span class="d">impact: approving marks 3 item(s) stale</span>'],['o','  <span class="ok">[ADD]</span> uc-pay-with-upi'],['',''],
+   ['qa','[MODIFY] uc-buy-as-a-guest — email is now optional · approve?','yes'],['qa','[ADD] uc-pay-with-upi · approve?','yes'],
+   ['o',ok('2 changes committed · nothing deleted')],['d','next: kane-cli maintain evolve uc-buy-as-a-guest · kane-cli design tests --use-case uc-pay-with-upi']]},
+  {c:'kane-cli maintain evolve uc-buy-as-a-guest',o:[['o','blast radius: 1 scenario + test pair affected (t-checkout-blocked-without-email)'],['qa','Re-design uc-buy-as-a-guest?','yes'],
+   ['sp','re-designing',1500,ok('evolved · 1 superseded · 1 created · 4 kept')]]}]},
+ {id:'share',nm:'share',t:'Share with your team',about:['Each person keeps their own .context/ store. Never merge it with git.','Share through a location: a GitHub repo, an S3-compatible bucket or a shared folder.','Push publishes your records, pull takes your teammates’. Sync costs no credits.'],cmds:[
+  {c:'kane-cli context sync add origin https://github.com/acme/checkout-context.git',o:[['o','checking origin: read access and safe publishing…'],['o',ok('added origin: git tier 1 (Can download and publish; independent reads and concurrent writes verified.)')]]},
+  {c:'kane-cli context push origin',o:[['o','wrote kane-context/v1/meta.json on origin'],['o',ok('pushed 14 records (1..14), 2 blobs, 2 proposals')],['d','teammates join with: kane-cli context clone https://github.com/acme/checkout-context.git']]}]}
  ]};
 const STEPS=CFG.steps;
 const CMDS=[];STEPS.forEach((s,i)=>s.cmds.forEach((c,j)=>CMDS.push({...c,s:i,first:j===0})));
